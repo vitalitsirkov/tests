@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>WI-48989 slow child</title></head>
+<body data-id="body"></body>
+<script>
+// The body stays empty for ?delay= ms, then gets content. While it is empty the frame is the "empty iframe, first
+// time we see it" case, so a full tree request for it cannot be served and stays pending until the content exists.
+var delay = parseInt(new URLSearchParams(location.search).get('delay') || '1000', 10);
+setTimeout(function () {
+    document.body.innerHTML = '<h2 data-id="marker">SLOW-CHILD-OK</h2><p>appeared after ' + delay + ' ms</p>';
+}, delay);
+</script>
+</html>

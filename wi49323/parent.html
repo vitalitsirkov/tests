@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>WI-49323 parent</title></head>
+<body data-id="body">
+<!-- WI-49323 test page. Embeds a cross-site child (served from raw.githack.com, this page is on github.io) in an iframe.
+     ?child=<file>   child page in the wi49323 folder (default nested_child.html)
+     ?childBase=     override the child folder URL
+     every other parameter (delay, show, inner) is forwarded to the child -->
+<iframe id="myIframe" data-id="myIframe" width="900" height="600"></iframe>
+<script>
+(function () {
+    var q = new URLSearchParams(location.search);
+    var base = q.get('childBase') || 'https://raw.githack.com/vitalitsirkov/tests/main/wi49323/';
+    var fwd = new URLSearchParams(q);
+    fwd.delete('child');
+    fwd.delete('childBase');
+    document.getElementById('myIframe').src = base + (q.get('child') || 'nested_child.html') +
+        (fwd.toString() ? '?' + fwd.toString() : '');
+})();
+</script>
+</body>
+</html>

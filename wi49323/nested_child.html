@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>WI-49323 nested child</title></head>
+<body data-id="body">
+<!-- WI-49323 test page. Loaded cross-site by parent.html, so it is an out-of-process iframe. It embeds a SAME-ORIGIN
+     iframe (same process as this page, local parent) whose body stays empty for ?delay= ms, then fills.
+     ?inner=<file>  page of the nested iframe in the same folder (default slow_child.html)
+     ?delay=<ms>    forwarded to the nested iframe
+     ?show=<ms>     keep the nested iframe hidden (display:none) for this long before showing it -->
+<h3 data-id="outer-marker">NESTED-OUTER-OK</h3>
+<iframe id="inner" data-id="inner" width="600" height="300" style="display:none"></iframe>
+<script>
+(function () {
+    var q = new URLSearchParams(location.search);
+    var f = document.getElementById('inner');
+    f.src = (q.get('inner') || 'slow_child.html') + (q.get('delay') ? '?delay=' + encodeURIComponent(q.get('delay')) : '');
+    setTimeout(function () { f.style.display = ''; }, parseInt(q.get('show') || '0', 10));
+})();
+</script>
+</body>
+</html>
