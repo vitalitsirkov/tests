@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>WI-48381 iframe drag and drop</title>
+<style>
+body{font:14px sans-serif;margin:12px}
+h3{margin:14px 0 4px}
+iframe{width:700px;height:210px;border:1px solid #888}
+#pdrop,#psrc{display:inline-block;vertical-align:top}
+#pdrop-area{width:220px;height:120px;border:2px dashed #888;padding:4px}
+.res{font-weight:bold}
+#log{white-space:pre;font:11px monospace;height:160px;overflow:auto;border:1px solid #ddd;margin-top:10px}
+</style></head><body>
+<!-- WI-48381 test page: in-page (HTML5) drag and drop inside and across iframes. Generic test markup only. -->
+<h2>WI-48381: in-page drag and drop in frames</h2>
+<p>Drag the green DRAG square onto the dashed drop area of the same section. Expected on a read-only page: no drop,
+a warning dialog. On a non-read-only page: the area turns green, and the square reports <i>drag ended, dropped</i>.
+The newest events from all frames are in the log at the bottom.</p>
+
+<h3>D. Control: top frame (no iframe)</h3>
+<div id="psrc"><img id="top-image" draggable="true" width="100" height="100" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%23396'/%3E%3Ctext x='50' y='58' font-size='22' text-anchor='middle' fill='white'%3EDRAG%3C/text%3E%3C/svg%3E"></div>
+<div id="pdrop"><div id="pdrop-area" data-id="drop-area-top">drop here (top)</div></div>
+<div class="res" id="top-out">no drag yet</div>
+
+<h3>A. Same-origin iframe: source and target both inside the frame</h3>
+<iframe id="fa" src="frame.html?mode=both&tag=A-same-origin"></iframe>
+
+<h3>B. Cross-site iframe (raw.githack.com): source and target both inside the frame</h3>
+<iframe id="fb"></iframe>
+
+<h3>C. Source in the top frame, target inside a same-origin iframe (drag crosses frames)</h3>
+<div id="psrc2"><img id="top-image2" draggable="true" width="100" height="100" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%23369'/%3E%3Ctext x='50' y='58' font-size='22' text-anchor='middle' fill='white'%3ETOP%3C/text%3E%3C/svg%3E"></div>
+<iframe id="fc" src="frame.html?mode=target&tag=C-target-in-frame" style="height:150px;width:420px"></iframe>
+<div class="res" id="c-out">no drag yet</div>
+
+<div id="log" data-id="log"></div>
+<script>
+var q = new URLSearchParams(location.search);
+var base = q.get('childBase') || 'https://raw.githack.com/vitalitsirkov/tests/main/wi-48381-iframe-dnd/';
+document.getElementById('fb').src = base + 'frame.html?mode=both&tag=B-cross-site';
+var log = document.getElementById('log');
+function say(t) { log.textContent += new Date().toISOString().slice(11, 23) + ' ' + t + '\n'; log.scrollTop = log.scrollHeight; }
+window.addEventListener('message', function (e) {
+  if (!e.data || !e.data.wi48381) return;
+  if (e.data.line) say(e.data.line);
+  if (e.data.result && e.data.tag === 'C-target-in-frame') document.getElementById('c-out').textContent = 'Frame C: ' + e.data.result;
+});
+function wire(imgId, areaId, outId, tag) {
+  var img = document.getElementById(imgId), area = areaId && document.getElementById(areaId), out = document.getElementById(outId);
+  img.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', 'wi48381-image'); e.dataTransfer.effectAllowed = 'copyMove'; say('[' + tag + '] dragstart'); out.textContent = 'Gesture 1: drag started'; });
+  img.addEventListener('dragend', function (e) { say('[' + tag + '] dragend dropEffect=' + e.dataTransfer.dropEffect); out.textContent = 'Gesture 2: drag ended, ' + (e.dataTransfer.dropEffect === 'none' ? 'not dropped' : 'dropped (' + e.dataTransfer.dropEffect + ')'); });
+  if (area) {
+    area.addEventListener('dragenter', function (e) { e.preventDefault(); say('[' + tag + '] dragenter'); });
+    area.addEventListener('dragover', function (e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+    area.addEventListener('drop', function (e) { e.preventDefault(); say('[' + tag + '] drop'); area.style.background = '#cfc'; area.textContent = 'Dropped OK (' + tag + ')'; });
+  }
+}
+wire('top-image', 'pdrop-area', 'top-out', 'D-top');
+wire('top-image2', null, 'c-out', 'C-source-top');
+</script></body></html>
